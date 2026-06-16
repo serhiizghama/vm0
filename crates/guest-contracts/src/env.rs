@@ -34,6 +34,34 @@ pub const MOCK_CODEX_PATH_ENV: &str = "VM0_MOCK_CODEX_PATH";
 /// boundary.
 pub const WORKING_DIR_ENV: &str = "VM0_WORKING_DIR";
 
+const USER_ENV_KEY_DIAGNOSTIC_MAX_CHARS: usize = 128;
+
+pub fn is_valid_user_env_key(key: &str) -> bool {
+    let mut chars = key.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    if !(first == '_' || first.is_ascii_alphabetic()) {
+        return false;
+    }
+    chars.all(|ch| ch == '_' || ch.is_ascii_alphanumeric())
+}
+
+pub fn sanitize_user_env_key_for_diagnostic(key: &str) -> String {
+    let mut chars = key.escape_debug();
+    let mut truncated = String::new();
+    for _ in 0..USER_ENV_KEY_DIAGNOSTIC_MAX_CHARS {
+        let Some(ch) = chars.next() else {
+            return truncated;
+        };
+        truncated.push(ch);
+    }
+    if chars.next().is_some() {
+        truncated.push_str("...");
+    }
+    truncated
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -44,5 +72,25 @@ mod tests {
         assert_eq!(RUN_ID_ENV, "VM0_RUN_ID");
         assert_eq!(CLI_AGENT_TYPE_ENV, "CLI_AGENT_TYPE");
         assert_eq!(USER_ENV_FILE_ENV, "VM0_USER_ENV_FILE");
+    }
+
+    #[test]
+    fn user_env_key_validation_matches_guest_env_rules() {
+        for key in ["KEY", "_KEY", "KEY_123"] {
+            assert!(is_valid_user_env_key(key), "{key} should be valid");
+        }
+        for key in ["", "1KEY", "BAD-KEY", "KEY SPACE", "ÅKEY"] {
+            assert!(!is_valid_user_env_key(key), "{key} should be invalid");
+        }
+    }
+
+    #[test]
+    fn user_env_key_diagnostic_escapes_and_truncates() {
+        let key = format!("BAD\n{}", "X".repeat(200));
+        let diagnostic = sanitize_user_env_key_for_diagnostic(&key);
+
+        assert!(diagnostic.starts_with(r"BAD\n"));
+        assert!(diagnostic.ends_with("..."));
+        assert!(!diagnostic.contains('\n'));
     }
 }
