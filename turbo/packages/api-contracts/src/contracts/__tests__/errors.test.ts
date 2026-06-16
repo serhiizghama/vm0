@@ -116,6 +116,19 @@ describe("formatRunErrorForExternalSurface", () => {
     expect(isGenericRunErrorForDisplay(unrelatedRateLimit)).toBe(true);
   });
 
+  it("keeps Codex model capacity errors generic", () => {
+    const modelCapacity =
+      "Selected model is at capacity. Please try a different model.";
+    expect(
+      formatRunErrorForExternalSurface({
+        code: "UNKNOWN",
+        message: modelCapacity,
+      }),
+    ).toBe(CHAT_RUN_TRANSIENT_ERROR_MESSAGE);
+    expect(isActionableRunError(modelCapacity)).toBe(false);
+    expect(isGenericRunErrorForDisplay(modelCapacity)).toBe(true);
+  });
+
   it("shows Claude Code subscription reconnect guidance for upstream 401s", () => {
     expect(
       formatRunErrorForExternalSurface({

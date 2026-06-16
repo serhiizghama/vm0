@@ -355,6 +355,9 @@ fn classify_cli_failure_reason(
     {
         return Some(FailureReason::ProviderOverloaded);
     }
+    if matches!(framework, AgentFramework::Codex) && is_codex_model_capacity_error(&normalized) {
+        return Some(FailureReason::ProviderOverloaded);
+    }
     if matches!(framework, AgentFramework::Codex)
         && (normalized.contains("invalid_api_key")
             || normalized.contains("incorrect api key provided"))
@@ -403,6 +406,11 @@ fn is_claude_provider_overloaded_error(normalized: &str) -> bool {
             .trim_start_matches(|c: char| c.is_ascii_whitespace() || matches!(c, ':' | '-' | '.'));
         starts_with_overloaded_word(detail) || contains_overloaded_error_type(detail)
     })
+}
+
+fn is_codex_model_capacity_error(normalized: &str) -> bool {
+    normalized.contains("selected model is at capacity")
+        && normalized.contains("try a different model")
 }
 
 fn starts_with_overloaded_word(detail: &str) -> bool {
@@ -1282,6 +1290,16 @@ mod tests {
         );
 
         assert_eq!(reason, None);
+    }
+
+    #[test]
+    fn cli_failure_reason_classifies_codex_model_capacity() {
+        let reason = classify_cli_failure_reason(
+            AgentFramework::Codex,
+            "Selected model is at capacity. Please try a different model.",
+        );
+
+        assert_eq!(reason, Some(FailureReason::ProviderOverloaded));
     }
 
     #[test]

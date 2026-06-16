@@ -204,6 +204,12 @@ fn codex_error_failure_reason(error: Option<&Value>) -> Option<FailureReason> {
     {
         return Some(FailureReason::ReconnectRequired);
     }
+    if codex_error_message(Some(error))
+        .as_deref()
+        .is_some_and(is_codex_model_capacity_error)
+    {
+        return Some(FailureReason::ProviderOverloaded);
+    }
     None
 }
 
@@ -226,6 +232,12 @@ fn has_exact_codex_oauth_connector(value: &Value) -> bool {
             connectors.len() == 1
                 && connectors.first().and_then(Value::as_str) == Some(CODEX_OAUTH_TOKEN_CONNECTOR)
         })
+}
+
+fn is_codex_model_capacity_error(message: &str) -> bool {
+    let normalized = message.to_ascii_lowercase();
+    normalized.contains("selected model is at capacity")
+        && normalized.contains("try a different model")
 }
 
 fn raw_message_from_field(value: Option<&Value>) -> Option<String> {
@@ -936,6 +948,25 @@ mod tests {
                 event_type: "turn.failed",
                 message: "Incorrect API key provided".to_string(),
                 failure_reason: Some(FailureReason::InvalidApiKey),
+            })
+        );
+    }
+
+    #[test]
+    fn codex_turn_failed_model_capacity_yields_failure_reason() {
+        let event = serde_json::json!({
+            "type": "turn.failed",
+            "error": {
+                "message": "Selected model is at capacity. Please try a different model."
+            }
+        });
+
+        assert_eq!(
+            masked_codex_failure_diagnostic(&event, &SecretMasker::from_raw("")),
+            Some(CodexFailureDiagnostic {
+                event_type: "turn.failed",
+                message: "Selected model is at capacity. Please try a different model.".to_string(),
+                failure_reason: Some(FailureReason::ProviderOverloaded),
             })
         );
     }
