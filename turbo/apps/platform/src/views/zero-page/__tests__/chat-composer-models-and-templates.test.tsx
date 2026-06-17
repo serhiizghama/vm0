@@ -11,9 +11,9 @@ import {
   ILLUSTRATION_TEMPLATE_ITEMS,
   PRESENTATION_TEMPLATE_ITEMS,
   PRESENTATION_TEMPLATE_PICKER_ITEMS,
+  VIDEO_TEMPLATE_ITEMS,
   r2ImageTransformUrl,
   type PresentationTemplateItem,
-  VIDEO_STYLE_PRESETS,
 } from "@vm0/core";
 import {
   chatThreadByIdContract,
@@ -75,16 +75,6 @@ function tabByText(text: string): HTMLElement {
     throw new Error(`${text} tab not found`);
   }
   return tab;
-}
-
-function buttonByText(text: string): HTMLElement {
-  const button = queryAllByRoleFast("button").find((candidate) => {
-    return candidate.textContent?.replace(/\s+/g, " ").trim() === text;
-  });
-  if (!button) {
-    throw new Error(`${text} button not found`);
-  }
-  return button;
 }
 
 function linkByText(text: string): HTMLElement {
@@ -1748,7 +1738,7 @@ describe("chat composer templates", () => {
   });
 
   it("opens video templates by default when only the video picker is enabled", async () => {
-    const videoStyle = VIDEO_STYLE_PRESETS[0]!;
+    const videoStyle = VIDEO_TEMPLATE_ITEMS[0]!;
     mockChatLifecycle(context, { threadId: THREAD_ID });
 
     detachedSetupPage({
@@ -1766,7 +1756,7 @@ describe("chat composer templates", () => {
     await waitFor(() => {
       expect(tabByText("Video")).toBeInTheDocument();
       expect(
-        screen.getByLabelText(`Select video style ${videoStyle.nameEn}`),
+        screen.getByLabelText(`Select video template ${videoStyle.title}`),
       ).toBeInTheDocument();
       expect(screen.queryByText("Presentation")).not.toBeInTheDocument();
       expect(screen.queryByText("Illustration")).not.toBeInTheDocument();
@@ -1857,9 +1847,9 @@ describe("chat composer templates", () => {
     });
   });
 
-  it("selects and removes a video style from the picker", async () => {
-    const videoStyle = VIDEO_STYLE_PRESETS.find((item) => {
-      return item.nameEn === "Phone Product Showcase";
+  it("selects and removes a video template from the picker", async () => {
+    const videoStyle = VIDEO_TEMPLATE_ITEMS.find((item) => {
+      return item.title === "Phone Product Showcase";
     })!;
     mockChatLifecycle(context, { threadId: THREAD_ID });
 
@@ -1883,15 +1873,10 @@ describe("chat composer templates", () => {
     click(tabByText("Video"));
 
     await waitFor(() => {
-      expect(buttonByText("Brand & Commercial")).toBeInTheDocument();
-    });
-
-    click(buttonByText("Brand & Commercial"));
-    await waitFor(() => {
+      expect(screen.queryByText("Brand & Commercial")).not.toBeInTheDocument();
       expect(
-        screen.getByLabelText(`Select video style ${videoStyle.nameEn}`),
+        screen.getByLabelText(`Select video template ${videoStyle.title}`),
       ).toBeInTheDocument();
-      expect(screen.queryByText("Symmetrical Pastel Quirky")).toBeNull();
     });
 
     await fill(screen.getByLabelText("Search templates"), "no matching style");
@@ -1900,7 +1885,7 @@ describe("chat composer templates", () => {
     });
 
     await fill(screen.getByLabelText("Search templates"), "phone");
-    click(screen.getByLabelText(`Select video style ${videoStyle.nameEn}`));
+    click(screen.getByLabelText(`Select video template ${videoStyle.title}`));
 
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -1909,11 +1894,11 @@ describe("chat composer templates", () => {
         "true",
       );
       expect(
-        screen.getByLabelText(`Remove video style ${videoStyle.nameEn}`),
+        screen.getByLabelText(`Remove video template ${videoStyle.title}`),
       ).toBeInTheDocument();
     });
 
-    click(screen.getByLabelText(`Remove video style ${videoStyle.nameEn}`));
+    click(screen.getByLabelText(`Remove video template ${videoStyle.title}`));
 
     await waitFor(() => {
       expect(screen.getByLabelText("Template")).toHaveAttribute(
@@ -1921,7 +1906,7 @@ describe("chat composer templates", () => {
         "false",
       );
       expect(
-        screen.queryByLabelText(`Remove video style ${videoStyle.nameEn}`),
+        screen.queryByLabelText(`Remove video template ${videoStyle.title}`),
       ).not.toBeInTheDocument();
     });
   });
